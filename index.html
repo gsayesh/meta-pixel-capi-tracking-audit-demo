@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Meta Pixel and Conversions API audit: Oddlestow, an invented shop</title>
+<meta name="description" content="A tracking audit on simulated data: browser pixel and server events checked against real orders, ten faults with their price, their proof and their fix.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/engine.js" defer></script>
+<script src="assets/data.js" defer></script>
+<script src="assets/ui.js" defer></script>
+<script src="assets/charts.js" defer></script>
+<script src="assets/evidence.js" defer></script>
+<script src="assets/lab.js" defer></script>
+<script src="assets/page.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#findings">Skip to the findings</a>
+
+<header class="bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true"><rect class="m1" x="2" y="5" width="20" height="5.5" rx="1.5"/><rect class="m2" x="2" y="13.5" width="10.5" height="5.5" rx="1.5"/></svg>Tracking audit</a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#findings">Findings</a><a href="#try">Try the faults</a><a href="#plan">Fix plan</a><a href="#proof">Before and after</a><a href="#needs">A real audit</a><a href="#checks">Checklist</a><a href="#orders">Inspector</a><a href="#method">Method</a>
+    </nav>
+    <details class="menu"><summary>Contents</summary>
+      <div class="menu-list"><a href="#days">Day by day</a><a href="#findings">Findings</a><a href="#try">Try the faults</a><a href="#plan">Fix plan</a><a href="#proof">Before and after</a><a href="#needs">What a real audit needs</a><a href="#checks">Checklist</a><a href="#orders">Event inspector</a><a href="#hashing">Hashing</a><a href="#method">Method and limits</a></div>
+    </details>
+    <span class="tag">Invented shop, simulated data</span>
+  </div>
+</header>
+
+<main id="top">
+<section class="hero wrap" aria-labelledby="h1">
+  <div class="hero-top">
+    <h1 id="h1"><span>This shop sold £296,354.</span> <span>Its ad platform <span id="hero-verb">saw</span> <b id="hero-seen">£147,933</b>.</span></h1>
+    <div class="hero-side">
+      <p>An audit of a shop's Meta Pixel (Facebook pixel) and Conversions API against its real orders. Its ROAS looked like 0.96 (our estimate); really it was 3.55. Ten faults, each with its price, its proof and its fix for Shopify, WooCommerce and Google Tag Manager. <a href="#needs">What a real audit needs</a></p>
+      <div class="seg" role="group" aria-label="Which setup to show" id="hero-switch">
+        <button type="button" data-mask="1023" aria-pressed="true">As found</button><button type="button" data-mask="0" aria-pressed="false">After the fixes</button>
+      </div>
+    </div>
+  </div>
+  <div class="bridge" id="hero-bridge"><ol class="bridge-rows"><li class="row book" data-key="book"><span class="row-in"><span class="label">Order book</span><span class="track" aria-hidden="true"><i class="bar-fill"></i></span><span class="amount">£296,354</span><span class="rownote">1,418 orders</span></span></li><li class="row hosted" data-key="hosted"><a class="row-in" href="#finding-hosted"><span class="label">Hosted checkout reports nothing</span><span class="track" aria-hidden="true"><i class="bar-fill"></i></span><span class="amount">−£106,622</span><span class="rownote">501 orders</span><svg class="next" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5"/></svg></a></li><li class="row value" data-key="value"><a class="row-in" href="#finding-value"><span class="label">Amounts are unreadable</span><span class="track" aria-hidden="true"><i class="bar-fill"></i></span><span class="amount">−£45,636</span><span class="rownote">54 orders</span><svg class="next" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5"/></svg></a></li><li class="row declined" data-key="declined"><span class="row-in"><span class="label">Customers who declined tracking</span><span class="track" aria-hidden="true"><i class="bar-fill"></i></span><span class="amount">−£21,850</span><span class="rownote">92 orders</span></span></li><li class="row blocked" data-key="blocked"><a class="row-in" href="#finding-blocked"><span class="label">Blocked browsers are lost</span><span class="track" aria-hidden="true"><i class="bar-fill"></i></span><span class="amount">−£21,248</span><span class="rownote">122 orders</span><svg class="next" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5"/></svg></a></li><li class="row late" data-key="late"><a class="row-in" href="#finding-late"><span class="label">Server queue stuck</span><span class="track" aria-hidden="true"><i class="bar-fill"></i></span><span class="amount">−£718</span><span class="rownote">3 orders</span><svg class="next" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5"/></svg></a></li><li class="row dedup" data-key="dedup"><a class="row-in" href="#finding-dedup"><span class="label">No shared event id</span><span class="track" aria-hidden="true"><i class="bar-fill"></i></span><span class="amount">+£31,446</span><span class="rownote">358 orders</span><svg class="next" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5"/></svg></a></li><li class="row reload" data-key="reload"><a class="row-in" href="#finding-reload"><span class="label">Reloads count as sales</span><span class="track" aria-hidden="true"><i class="bar-fill"></i></span><span class="amount">+£13,253</span><span class="rownote">79 orders</span><svg class="next" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5"/></svg></a></li><li class="row test" data-key="test"><a class="row-in" href="#finding-test"><span class="label">Test code left on</span><span class="track" aria-hidden="true"><i class="bar-fill"></i></span><span class="amount">+£2,955</span><span class="rownote">9 test orders</span><svg class="next" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5"/></svg></a></li><li class="row platform" data-key="platform"><span class="row-in"><span class="label">Ad platform</span><span class="track" aria-hidden="true"><i class="bar-fill"></i><i class="bar-fill again"></i></span><span class="amount">£147,933</span><span class="rownote">1,154 purchases</span></span></li></ol><ul class="legend"><li class="k-lost"><i></i>hidden by a fault</li><li class="k-again"><i></i>counted too often</li><li class="k-none"><i></i>left out on purpose</li><li class="k-seen"><i></i>known to the platform</li></ul></div>
+  <p class="under" id="hero-under" role="status">Not in this sum: <b>£10,161 of sales</b> that no ad gets credit for, because customer data was <a href="#finding-hash">scrambled wrongly</a> or <a href="#finding-match">not sent</a>, and <b>2,330 email addresses</b> <a href="#finding-pii">sent openly</a>.</p>
+  <dl class="strip" id="hero-strip"><div data-key="right"><dt>Orders reported right</dt><dd>275</dd><dd class="small">of 1,418: once, with the right amount</dd></div><div data-key="counted"><dt>Purchases counted</dt><dd>1,154</dd><dd class="small">718 orders missing (92 declined tracking), 454 counted too often</dd></div><div data-key="roas"><dt>ROAS shown (our estimate)</dt><dd>0.96</dd><dd class="small">real: 3.55. The ads look like a loss.</dd></div><div data-key="merged"><dt>Deduplicated</dt><dd>0</dd><dd class="small">of 386 sales reported by both sides</dd></div><div data-key="strength"><dt>Matching strength</dt><dd>31</dd><dd class="small">of 100. Our measure, not Meta's Event Match Quality.</dd></div></dl>
+  <noscript><p class="note">The charts and the interactive parts need JavaScript. The findings, the fixes and the checklist below do not.</p></noscript>
+</section>
+
+<section class="wrap block" id="days" aria-labelledby="h-days">
+  <div class="head">
+    <h2 id="h-days">From 16 November the count looks healthy. It is not.</h2>
+    <p>On that day the first server events appear in the logs: a connector now reports sales a second way, through Meta's Conversions API. From then on the platform counted 833 purchases for 821 orders. But 423 of them were repeats or test orders, 363 orders were missing because of a fault, and another 48 because the customer had declined tracking.</p>
+  </div>
+  <figure class="chart" id="days-chart"></figure>
+</section>
+
+<section class="wrap block" id="findings" aria-labelledby="h-find">
+  <div class="head">
+    <h2 id="h-find">Ten findings, most expensive first</h2>
+    <p>The amounts show how far each fault moves the revenue the platform reports. Where a line says “3&nbsp;of&nbsp;197&nbsp;orders”, the fault touches 197 orders and the amount comes from 3 of them. Open a finding for the proof and the fix.</p>
+  </div>
+  <div class="findings">
+<details class="finding lost" id="finding-hosted" open>
+<summary><span class="no">1</span><h3>The hosted checkout reports no sales</h3>
+<span class="cost"><span class="price"><b>£106,622</b> <span>hidden</span></span><span class="conc">501 orders</span></span>
+<svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></summary>
+<div class="finding-in">
+<div class="say"><h4>What happens</h4><p>Orders paid on the payment provider's own page leave no purchase in either log. Most likely the pixel and the server connector both wait for the shop's thank-you page, and these customers never come back to it: check what starts the connector.</p><p class="figures">501 orders were paid on pay.hosted-till.example, and the platform heard of none of them. Of the 825 orders paid in the shop itself, 700 arrived.</p><h4>The fix</h4><p>Report the sale from the server at the moment the provider confirms the payment. Save the browser id and the click id with the order before the customer leaves the shop.</p></div>
+<div class="proof"><h4>The proof</h4><div class="evidence" data-evidence="hosted" data-examples="OD-20518 OD-21552 OD-21630"></div></div>
+<div class="dev"><h4>For the developer</h4><pre><code>// before the customer leaves for the hosted checkout
+order.meta.fbp = cookies._fbp;
+order.meta.fbc = cookies._fbc ?? clickIdFromLanding(order);
+
+// webhook: "payment succeeded"
+sendToConversionsApi({
+  event_name: "Purchase",
+  event_id: `purchase.${order.id}`,
+  event_time: unixSeconds(order.paidAt),   // paid, not sent
+  action_source: "website",
+  event_source_url: "https://oddlestow.example/checkout",
+  user_data: customerData(order),
+  custom_data: {
+    value: order.total, currency: "GBP", order_id: order.id,
+  },
+});</code></pre><dl><dt>Shopify</dt><dd>Orders from off-site payment methods still create an order. Use the <code>orders/paid</code> webhook, or the sales channel app at the data-sharing level that includes the Conversions API.</dd><dt>WooCommerce</dt><dd>Use the <code>woocommerce_payment_complete</code> hook. It runs when the gateway confirms the payment, whether or not the customer comes back.</dd><dt>Google Tag Manager</dt><dd>A server container only passes on what it is sent. Let the webhook post the order to the container.</dd></dl></div>
+</div>
+</details>
+<details class="finding lost" id="finding-value">
+<summary><span class="no">2</span><h3>Large orders arrive without their amount</h3>
+<span class="cost"><span class="price"><b>£45,636</b> <span>hidden</span></span><span class="conc">54 orders</span></span>
+<svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></summary>
+<div class="finding-in">
+<div class="say"><h4>What happens</h4><p>The browser pixel writes the amount for people, with a comma between the thousands: an amount below a thousand still reads as a number, “1,329.00” does not. We assume that the platform then books a sale without revenue, so every order from a thousand up loses its amount. The server makes a different mistake. It sends card payments 100 times too small: most likely pounds are taken for pence and divided by 100 once more.</p><p class="figures">31 orders from £1,000 up counted as sales without an amount, which hides £43,020. 23 card payments counted with an amount 100 times too small, which hides another £2,616. The server sent 228 such amounts in all.</p><h4>The fix</h4><p>Send the amount as a plain number, with the currency code of the order beside it, from one place in the code for both sides.</p></div>
+<div class="proof"><h4>The proof</h4><div class="evidence" data-evidence="value" data-examples="OD-20498 OD-20919 OD-21441"></div></div>
+<div class="dev"><h4>For the developer</h4><pre><code>// formatted for people: unreadable from 1,000 up
+value: "1,264.00", currency: "GBP"
+
+// a number for machines
+value: 1264.00, currency: "GBP"</code></pre><dl><dt>Shopify</dt><dd>Liquid gives prices in pence: use <code>divided_by: 100.0</code> once and leave the money filters out. With 100 instead of 100.0 the pence are cut off. In Customer events, <code>checkout.totalPrice.amount</code> is already a number in pounds.</dd><dt>WooCommerce</dt><dd>Use <code>(float) $order<wbr><span>-&gt;</span>get_total()</code>. Not <code>wc_price()</code>, not <code>number_format()</code>.</dd><dt>Google Tag Manager</dt><dd>Check in Preview that the value variable is a number. Quotation marks around it mean text.</dd></dl></div>
+</div>
+</details>
+<details class="finding extra" id="finding-dedup">
+<summary><span class="no">3</span><h3>The same sale is counted twice</h3>
+<span class="cost"><span class="price"><b>£31,446</b> <span>too much</span></span><span class="conc">358 orders</span></span>
+<svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></summary>
+<div class="finding-in">
+<div class="say"><h4>What happens</h4><p>Many sales are reported twice: by the browser and by the server. That is good practice if both reports carry the same event id, because the platform then keeps only one. Here the two ids differ, so both count.</p><p class="figures">386 orders were reported by both sides, none of them with a shared id. 358 were counted twice; the other 28 copies were so late that the platform refused them. 192 of the copies carry an amount 100 times too small and 1 carries none (finding 2), so the sum is lower than it looks.</p><h4>The fix</h4><p>Build the event id from the order number and use it on both sides.</p></div>
+<div class="proof"><h4>The proof</h4><div class="evidence" data-evidence="dedup" data-examples="OD-21782 OD-21075 OD-21579"></div></div>
+<div class="dev"><h4>For the developer</h4><pre><code>// browser
+fbq("track", "Purchase", data, { eventID: "purchase.OD-21075" });
+
+// server
+{ "event_name": "Purchase", "event_id": "purchase.OD-21075", … }
+
+// name and id must be equal to the letter,
+// and the second report must arrive within 48 hours of the first</code></pre><dl><dt>Shopify</dt><dd>If the sales channel app already sends both sides, remove the second pixel from the theme or the tag manager. Two separate senders do not know each other's ids.</dd><dt>WooCommerce</dt><dd>Let one plugin send both sides. A second pixel in the theme header brings the double count back.</dd><dt>Google Tag Manager</dt><dd>Build the id once, in the data layer. The web tag uses it as Event ID and also sends it on as <code>event_id</code>. The server container has no data layer: its tag reads the id from the event data.</dd></dl></div>
+</div>
+</details>
+<details class="finding lost" id="finding-blocked">
+<summary><span class="no">4</span><h3>Sales from browsers that block the pixel are lost</h3>
+<span class="cost"><span class="price"><b>£21,248</b> <span>hidden</span></span><span class="conc">122 orders</span></span>
+<svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></summary>
+<div class="finding-in">
+<div class="say"><h4>What happens</h4><p>Orders paid in the shop itself leave no trace in either log. Most likely ad blockers and the privacy settings of some browsers stopped the pixel. Server events could close that gap, but the logs hold none before 16 November, and orders go missing after that day too. Most likely a tag in the browser starts the server connector, and an ad blocker stops that tag as well: check what triggers the connector.</p><p class="figures">122 of 825 orders paid in the shop itself left no trace in either log: 21 of 33 in Firefox, 59 of 170 in Chrome on a computer, none in the in-app browser.</p><h4>The fix</h4><p>Report every purchase from the shop's own order system, so that it no longer depends on the customer's browser. Customers who declined tracking stay out.</p></div>
+<div class="proof"><h4>The proof</h4><div class="evidence" data-evidence="blocked" data-examples="OD-20558 OD-20999 OD-20915"></div></div>
+<div class="dev"><h4>For the developer</h4><pre><code>// when an order is saved as paid, not when a page is opened
+onOrderPaid((order) =&gt; {
+  if (!order.consent.marketing) return;   // declined: silence
+  sendToConversionsApi(purchase(order));
+});</code></pre><dl><dt>Shopify</dt><dd>Use the <code>orders/paid</code> webhook or the sales channel app's Conversions API. Scripts in the old “Additional scripts” box no longer run on the thank-you page.</dd><dt>WooCommerce</dt><dd>Use <code>woocommerce_payment_complete</code> and send the event from the server, not from a script on the page. Bank transfer, cheque and cash on delivery never call it: add <code>woocommerce_order_status_processing</code> for them, and report each order once.</dd><dt>Google Tag Manager</dt><dd>A server container on your own subdomain helps with page views. A blocker that stops the web container stops those too, so purchases should come from the shop's server.</dd></dl></div>
+</div>
+</details>
+<details class="finding extra" id="finding-reload">
+<summary><span class="no">5</span><h3>Reopening the thank-you page counts as a new sale</h3>
+<span class="cost"><span class="price"><b>£13,253</b> <span>too much</span></span><span class="conc">79 orders</span></span>
+<svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></summary>
+<div class="finding-in">
+<div class="say"><h4>What happens</h4><p>The browser log holds more than one purchase for the same order, sent at different times. Most likely the purchase fires every time the thank-you page opens: after a refresh, or days later through the link in the confirmation email.</p><p class="figures">79 orders were reported again, 87 times in all. 16 of these came more than 48 hours after the sale, when even a shared event id no longer helps.</p><h4>The fix</h4><p>Report each order once. The shop marks the order as reported, and the page stays silent from then on.</p></div>
+<div class="proof"><h4>The proof</h4><div class="evidence" data-evidence="reload" data-examples="OD-20715 OD-20597 OD-20659"></div></div>
+<div class="dev"><h4>For the developer</h4><pre><code>// decided on the server while the thank-you page is built
+if (!order.reported) {
+  fbq("track", "Purchase", data,
+    { eventID: `purchase.${order.id}` });
+  markReported(order.id);
+}
+// a shared event id alone only covers reloads within 48 hours</code></pre><dl><dt>Shopify</dt><dd>In Customer events, <code>checkout_completed</code> is sent once per checkout. A script in the theme needs its own check.</dd><dt>WooCommerce</dt><dd>The <code>woocommerce_thankyou</code> hook runs on every load of the page. Save a flag on the order and test it first.</dd><dt>Google Tag Manager</dt><dd>“Once per page” does not help, because a reload is a new page. Block the trigger when the order number is already stored in the browser.</dd></dl></div>
+</div>
+</details>
+<details class="finding credit" id="finding-hash">
+<summary><span class="no">6</span><h3>Customer data is hashed in the wrong form</h3>
+<span class="cost"><span class="price"><b>£9,435</b> <span>not credited to ads</span></span><span class="conc">38 of 610 orders</span></span>
+<svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></summary>
+<div class="finding-in">
+<div class="say"><h4>What happens</h4><p>Email addresses and phone numbers leave this shop as hashes (scrambled codes). The hashes in the logs were made from the text exactly as the customer typed it. A capital letter, a space or a missing country code gives a completely different hash, and the platform cannot match that with anybody.</p><p class="figures">249 of 679 email hashes and all 571 phone hashes are useless. For 38 orders from Meta ads nothing else was left to recognise the buyer: £9,435 that no ad gets credit for.</p><h4>The fix</h4><p>Clean first, then hash: email trimmed and in lower case, phone number as digits with the country code.</p></div>
+<div class="proof"><h4>The proof</h4><div class="evidence" data-evidence="hash" data-examples="OD-20512 OD-21158 OD-20608"></div></div>
+<div class="dev"><h4>For the developer</h4><pre><code>const email = typed.email.trim().toLowerCase();
+const phone = typed.phone
+  .replace("(0)", "").replace(/\D/g, "")      // digits only
+  .replace(/^00/, "").replace(/^0/, "44");    // country code
+
+user_data.em = sha256(email);
+if (phone) user_data.ph = sha256(phone);   // never hash nothing</code></pre><dl><dt>Shopify</dt><dd>The sales channel app does this by itself. Only your own scripts need the change.</dd><dt>WooCommerce</dt><dd><code>strtolower( trim( $order<wbr><span>-&gt;</span>get_billing_email() ) )</code>. For the phone, <code>WC()<wbr><span>-&gt;</span>countries<wbr><span>-&gt;</span>get_country_calling_code( $order<wbr><span>-&gt;</span>get_billing_country() )</code> gives “+44”; hash the digits only.</dd><dt>Google Tag Manager</dt><dd>Meta's server tag hashes plain values itself and leaves a finished hash alone. What arrives as <code>x-fb-ud-em</code> or <code>x-fb-ud-ph</code> it sends on unchanged, so clean and hash that first. With any other tag, check that nothing is hashed twice.</dd></dl></div>
+</div>
+</details>
+<details class="finding extra" id="finding-test">
+<summary><span class="no">7</span><h3>Test orders count as sales</h3>
+<span class="cost"><span class="price"><b>£2,955</b> <span>too much</span></span><span class="conc">9 test orders</span></span>
+<svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></summary>
+<div class="finding-in">
+<div class="say"><h4>What happens</h4><p>Server events carry a test code. The platform counts events with a test code like any others, so purchases with the code that match no order were booked as sales. Most likely they are test checkouts by staff, and the code was never taken out of the live settings: check the connector's settings.</p><p class="figures">9 purchases with the test code match no order and were booked as sales, together £2,955. The code TEST41307 is on all 21,308 server events.</p><h4>The fix</h4><p>Remove the code from the live settings and send tests to a separate dataset.</p></div>
+<div class="proof"><h4>The proof</h4><div class="evidence" data-evidence="test" data-examples="TEST-001 TEST-002 TEST-003"></div></div>
+<div class="dev"><h4>For the developer</h4><pre><code>// refuse to start rather than send test data to the live dataset
+if (env === "production" &amp;&amp; config.testEventCode) {
+  throw new Error("test_event_code is set in production");
+}</code></pre><dl><dt>Shopify</dt><dd>Look for a “test event code” field in every app that sends server events, and empty it.</dd><dt>WooCommerce</dt><dd>The same field sits in the settings of the pixel plugin.</dd><dt>Google Tag Manager</dt><dd>Keep the test code in the server container's Preview only.</dd></dl></div>
+</div>
+</details>
+<details class="finding credit" id="finding-match">
+<summary><span class="no">8</span><h3>Server events do not say who bought</h3>
+<span class="cost"><span class="price"><b>£727</b> <span>not credited to ads</span></span><span class="conc">7 of 410 orders</span></span>
+<svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></summary>
+<div class="finding-in">
+<div class="say"><h4>What happens</h4><p>The server's purchase events carry no email, no phone number and no browser id, which is too little to recognise anybody. Reported orders from Meta ads also arrive without their click id, the part of the address that says which ad was clicked. Most likely a link runs through a redirect that drops it: check the landing addresses of the ads.</p><p class="figures">None of the 410 server purchases says who bought. 113 of the 228 reported orders from Meta ads have lost their click id. Today the browser's report often covers for that; for 7 orders worth £727 it did not.</p><h4>The fix</h4><p>Send what the order already holds: email, phone, name, town and postcode as hashes, the browser id, and the click id saved on the first visit. Let every redirect keep the full address.</p></div>
+<div class="proof"><h4>The proof</h4><div class="evidence" data-evidence="match" data-examples="OD-21547 OD-21549 OD-21441"></div></div>
+<div class="dev"><h4>For the developer</h4><pre><code>// no value, no field: JSON leaves out what is undefined
+const hashed = (text) =&gt; (text ? sha256(text) : undefined);
+
+user_data: {
+  em: hashed(email), ph: hashed(phone),
+  fn: hashed(firstName), ln: hashed(lastName),
+  ct: hashed(town), zp: hashed(postcode), country: hashed("gb"),
+  external_id: hashed(customer.id),
+  // the next four are sent as they are, not hashed
+  fbp: order.meta.fbp,
+  fbc: order.meta.fbc,           // fb.1.&lt;click time in ms&gt;.&lt;fbclid&gt;
+  client_ip_address: order.ip,   // the customer's, not the server's
+  client_user_agent: order.userAgent,
+}</code></pre><dl><dt>Shopify</dt><dd>The order keeps the landing address, the IP address and the browser. The click id is in the landing address, as <code>fbclid</code>.</dd><dt>WooCommerce</dt><dd><code>$order<wbr><span>-&gt;</span>get_customer_ip_address()</code> and <code>get_customer_user_agent()</code> are there already. Save <code>_fbp</code> and <code>_fbc</code> as order meta. Guests have customer id 0: send no <code>external_id</code> for them.</dd><dt>Google Tag Manager</dt><dd>Meta's server tag finds the cookies <code>_fbp</code> and <code>_fbc</code> only if the server container runs on your own domain. Otherwise pass them on as <code>x-fb-ck-fbp</code> and <code>x-fb-ck-fbc</code>. Check that every redirect keeps what follows the question mark.</dd></dl></div>
+</div>
+</details>
+<details class="finding lost" id="finding-late">
+<summary><span class="no">9</span><h3>Server events were stuck in a queue</h3>
+<span class="cost"><span class="price"><b>£718</b> <span>hidden</span></span><span class="conc">3 of 197 orders</span></span>
+<svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></summary>
+<div class="finding-in">
+<div class="say"><h4>What happens</h4><p>The server's reports of the sales from 19 to 27 November were held back and then sent together, within 37 min on 27 November. The platform refuses events older than 7 days, and after 48 hours it no longer recognises a copy as a copy. Most likely the connector could not reach the platform in that time, for example because its access token had run out: check the connector's log.</p><p class="figures">197 purchases left the shop more than an hour late, the slowest after 8.1 days. 31 were refused, and for 3 of these no other report existed. 99 others were copies of a browser report and came after the 48 hours in which the platform recognises copies: they would count twice even with a shared id.</p><h4>The fix</h4><p>Send at once, keep every event until the platform has accepted it, and raise an alarm when one has been waiting for more than ten minutes.</p></div>
+<div class="proof"><h4>The proof</h4><div class="evidence" data-evidence="late" data-examples="OD-21163 OD-21199 OD-21193"></div></div>
+<div class="dev"><h4>For the developer</h4><pre><code>// An event stays in the queue until the platform accepts it.
+// Pauses after a failure: 5 s, 10 s, 20 s … at most one hour.
+queue.work({ send, removeWhen: accepted, pause: doubling });
+alertIf(queue.oldest() &gt; 10 * MINUTE);
+alertIf(token.expiresIn() &lt; 14 * DAY);
+
+// Emptying an old queue: one event per request, because a single
+// event older than 7 days makes the platform refuse all of them.
+// Take those out: they will never be accepted.</code></pre><dl><dt>Shopify</dt><dd>Look at the app's connection once a week, or compare yesterday's orders with yesterday's events every morning.</dd><dt>WooCommerce</dt><dd>Some plugins send server events through WP-Cron, which only runs when somebody visits. Give it a real cron job.</dd><dt>Google Tag Manager</dt><dd>Set an alert on failed requests in the server container's hosting account.</dd></dl></div>
+</div>
+</details>
+<details class="finding risk" id="finding-pii">
+<summary><span class="no">10</span><h3>Email addresses leak through page addresses</h3>
+<span class="cost"><span class="price"><b>2,330 addresses</b> <span>sent in readable form</span></span><span class="conc">434 orders</span></span>
+<svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></summary>
+<div class="finding-in">
+<div class="say"><h4>What happens</h4><p>Page addresses in the logs carry customers' email addresses in readable form. The pixel sends the page address with every event, so the email address leaves the shop as plain text. Meta's terms want contact data hashed before it is sent, and customers do not expect to find their address there.</p><p class="figures">3,775 events carried a readable email address: 3,049 product views and 726 purchases. They name 2,330 different addresses.</p><h4>The fix</h4><p>Take the email address out of every link and every page address that carries it. This comes first, whatever it does for the numbers.</p></div>
+<div class="proof"><h4>The proof</h4><div class="evidence" data-evidence="pii" data-examples="OD-20618 OD-20830 OD-20454"></div></div>
+<div class="dev"><h4>For the developer</h4><pre><code>// before any tag loads
+const url = new URL(location.href);
+for (const name of ["email", "mail", "phone", "tel"]) {
+  url.searchParams.delete(name);
+}
+history.replaceState(null, "", url);
+
+// better still: a random token in the link instead of the address</code></pre><dl><dt>Shopify</dt><dd>Check the links in your email tool first. Newsletter templates often add the address by themselves.</dd><dt>WooCommerce</dt><dd>The order-received page carries an order key, not an address. Look at plugins that add their own parameters.</dd><dt>Google Tag Manager</dt><dd>The pixel reads the page address by itself, so a cleaned variable is not enough. Run the code shown here in a tag that fires before the pixel. In a server container, clean <code>event_source_url</code> as well.</dd></dl></div>
+</div>
+</details>
+  </div>
+</section>
+
+<section class="wash" id="try" aria-labelledby="h-try">
+  <div class="wrap block">
+    <div class="head">
+      <h2 id="h-try">Switch the faults on and off</h2>
+      <p>The page sends all 1,418 orders through the setup you choose and audits the result again, here in your browser.</p>
+    </div>
+    <div class="lab" id="lab"></div>
+  </div>
+</section>
+
+<section class="wrap block" id="plan" aria-labelledby="h-plan">
+  <div class="head">
+    <h2 id="h-plan">What to repair, in this order</h2>
+    <p>Each line shows what the platform would report with this step and all earlier ones done. The order matters: the mix “More server events, no shared id” in <a href="#try">the switches above</a> shows what happens when the server events come first.</p>
+  </div>
+<div class="stage"><div><h3>Stop what is wrong today</h3><p>Settings and a few lines on the thank-you page. The number of purchases drops at first, because the copies disappear. That is right.</p></div><ol><li><span class="no">1</span><a href="#finding-pii">Take email addresses out of page addresses</a>
+<span class="after"><b>£147,933</b><span>1,154 purchases</span><span>ROAS 0.96</span></span>
+<svg class="mini" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="whole" width="100" height="6"/><rect class="part" width="49.9" height="6"/></svg></li><li><span class="no">2</span><a href="#finding-test">Remove the test code and test in a separate dataset</a>
+<span class="after"><b>£144,978</b><span>1,145 purchases</span><span>ROAS 0.96</span></span>
+<svg class="mini" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="whole" width="100" height="6"/><rect class="part" width="48.9" height="6"/></svg></li><li><span class="no">3</span><a href="#finding-dedup">Give browser and server the same event id</a>
+<span class="after"><b>£112,621</b><span>814 purchases</span><span>ROAS 0.83</span></span>
+<svg class="mini" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="whole" width="100" height="6"/><rect class="part" width="38.0" height="6"/></svg></li><li><span class="no">4</span><a href="#finding-reload">Report each order only once</a>
+<span class="after"><b>£110,960</b><span>799 purchases</span><span>ROAS 0.83</span></span>
+<svg class="mini" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="whole" width="100" height="6"/><rect class="part" width="37.4" height="6"/></svg></li><li><span class="no">5</span><a href="#finding-value">Send amounts as plain numbers with their currency code</a>
+<span class="after"><b>£169,549</b><span>799 purchases</span><span>ROAS 1.51</span></span>
+<svg class="mini" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="whole" width="100" height="6"/><rect class="part" width="57.2" height="6"/></svg></li></ol></div>
+<div class="stage"><div><h3>Make the server events complete</h3><p>This comes before new events, because a purchase that was sent without its customer data cannot be completed later. The total drops again at step 6: the server's copies now arrive in time to be recognised.</p></div><ol><li><span class="no">6</span><a href="#finding-late">Watch the server queue and send without delay</a>
+<span class="after"><b>£146,633</b><span>703 purchases</span><span>ROAS 1.47</span></span>
+<svg class="mini" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="whole" width="100" height="6"/><rect class="part" width="49.5" height="6"/></svg></li><li><span class="no">7</span><a href="#finding-hash">Clean email and phone before hashing</a>
+<span class="after"><b>£146,633</b><span>703 purchases</span><span>ROAS 1.79</span></span>
+<svg class="mini" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="whole" width="100" height="6"/><rect class="part" width="49.5" height="6"/></svg></li><li><span class="no">8</span><a href="#finding-match">Send click id and customer data with every server event</a>
+<span class="after"><b>£146,633</b><span>703 purchases</span><span>ROAS 1.96</span></span>
+<svg class="mini" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="whole" width="100" height="6"/><rect class="part" width="49.5" height="6"/></svg></li></ol></div>
+<div class="stage"><div><h3>Report every sale</h3><p>Now the server can report the sales the browser misses, with everything the platform needs. The shared event id from step 3 keeps them from being counted twice.</p></div><ol><li><span class="no">9</span><a href="#finding-hosted">Send the purchase from the payment provider's webhook</a>
+<span class="after"><b>£253,256</b><span>1,204 purchases</span><span>ROAS 3.33</span></span>
+<svg class="mini" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="whole" width="100" height="6"/><rect class="part" width="85.5" height="6"/></svg></li><li><span class="no">10</span><a href="#finding-blocked">Send every purchase from the order system</a>
+<span class="after"><b>£274,504</b><span>1,326 purchases</span><span>ROAS 3.40</span></span>
+<svg class="mini" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="whole" width="100" height="6"/><rect class="part" width="92.6" height="6"/></svg></li></ol></div>
+</section>
+
+<section class="wash" id="proof" aria-labelledby="h-proof">
+  <div class="wrap block">
+    <div class="head">
+      <h2 id="h-proof">The same four weeks through the repaired setup</h2>
+      <p>Same customers, same orders, same ad blockers. Only the tracking setup is different. The gap that is left is the 92 orders of customers who declined tracking, and it should stay.</p>
+    </div>
+    <div class="pair">
+      <figure class="chart" id="before-chart"></figure>
+      <figure class="chart" id="after-chart"></figure>
+    </div>
+    <div class="tables">
+      <div class="scroll"><table><caption>What changed</caption><thead><tr><th scope="col"></th><th scope="col">As found</th><th scope="col">Repaired</th></tr></thead><tbody><tr><th scope="row">Orders reported once, with the right amount (of 1,418)</th><td>275</td><td>1,326</td></tr><tr><th scope="row">Revenue counted (real: £296,354)</th><td>£147,933</td><td>£274,504</td></tr><tr><th scope="row">Orders missing because of a fault</th><td>626</td><td>0</td></tr><tr><th scope="row">Purchases counted too often</th><td>454</td><td>0</td></tr><tr><th scope="row">Browser and server copies deduplicated</th><td>0 of 386</td><td>679 of 679</td></tr><tr><th scope="row">Matching strength, our measure</th><td>31 of 100</td><td>93 of 100</td></tr><tr><th scope="row">Server purchases later than 48 hours, test orders included</th><td>140 of 419</td><td>0 of 1,326</td></tr><tr><th scope="row">95% of server purchases sent within</th><td>7.6 days</td><td>9 s</td></tr><tr><th scope="row">ROAS shown, our estimate (real: 3.55)</th><td>0.96</td><td>3.40</td></tr><tr><th scope="row">Orders reported against the customer's wish</th><td>0</td><td>0</td></tr><tr><th scope="row">Findings</th><td>10</td><td>0</td></tr></tbody></table></div>
+      <div class="scroll"><table class="wide"><caption>How much of every step the platform counted</caption><thead><tr class="side"><td colspan="2"></td><th colspan="3" scope="colgroup">As found</th><th colspan="3" scope="colgroup">Repaired</th></tr><tr><th scope="col"></th><th scope="col">In the shop</th><th scope="col" class="side">Browser</th><th scope="col" class="side">Server</th><th scope="col"><span class="side">Counted</span><span class="phone">As found</span></th><th scope="col" class="side">Browser</th><th scope="col" class="side">Server</th><th scope="col"><span class="side">Counted</span><span class="phone">Repaired</span></th></tr></thead><tbody><tr><th scope="row">Product viewed</th><td>38,542</td><td class="side">76%</td><td class="side">42%</td><td><b>118%</b></td><td class="side">76%</td><td class="side">82%</td><td><b>82%</b></td></tr><tr><th scope="row">Added to cart</th><td>4,685</td><td class="side">75%</td><td class="side">44%</td><td><b>119%</b></td><td class="side">75%</td><td class="side">81%</td><td><b>81%</b></td></tr><tr><th scope="row">Checkout started</th><td>2,819</td><td class="side">74%</td><td class="side">43%</td><td><b>117%</b></td><td class="side">74%</td><td class="side">80%</td><td><b>80%</b></td></tr><tr><th scope="row">Purchase</th><td>1,418</td><td class="side">48%</td><td class="side">27%</td><td><b>81%</b></td><td class="side">48%</td><td class="side">94%</td><td><b>94%</b></td></tr></tbody></table><p class="small">A share above 100% means that events were counted more than once. After the repair the steps before the purchase stop at about 80%: visitors with an ad blocker and visitors who declined stay invisible there. Purchases no longer depend on the browser.</p></div>
+      <div class="scroll"><table><caption>Orders reported at least once, by where the visit came from</caption><thead><tr><th scope="col"></th><th scope="col">Orders</th><th scope="col">As found</th><th scope="col">Repaired</th></tr></thead><tbody><tr><th scope="row">Meta ads</th><td>443</td><td>228 (51%)</td><td>411 (93%)</td></tr><tr><th scope="row">Organic search</th><td>270</td><td>138 (51%)</td><td>255 (94%)</td></tr><tr><th scope="row">Search ads</th><td>248</td><td>122 (49%)</td><td>231 (93%)</td></tr><tr><th scope="row">Direct</th><td>224</td><td>95 (42%)</td><td>207 (92%)</td></tr><tr><th scope="row">Newsletter</th><td>198</td><td>102 (52%)</td><td>190 (96%)</td></tr><tr><th scope="row">Other sites</th><td>35</td><td>15 (43%)</td><td>32 (91%)</td></tr></tbody></table></div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap block" id="needs" aria-labelledby="h-needs">
+  <div class="head">
+    <h2 id="h-needs">What a real audit needs</h2>
+    <p>Oddlestow is invented, and so are its logs. For a real shop the same audit reads three exports. Read access is enough.</p>
+  </div>
+  <ol class="checks">
+    <li><span class="no">1</span><div><b>An order export.</b><p>Order number, time, total, currency, payment method, checkout address, the customer's answer about tracking, and the contact data the hashes are made from.</p></div></li>
+    <li><span class="no">2</span><div><b>Two weeks of browser events.</b><p>Recorded by a small logger on the site or by a server container.</p></div></li>
+    <li><span class="no">3</span><div><b>The connector's request log.</b><p>Each Conversions API request as it was sent, with the time it left the shop.</p></div></li>
+    <li><span class="no">4</span><div><b>The order number on every purchase event.</b><p>Without it an event cannot be tied to its order. The audit then lists the purchases as matching no order and the orders as missing, each on a line of its own, and says that its causes cannot be trusted.</p></div></li>
+    <li><span class="no">5</span><div><b>A first step that differs from shop to shop.</b><p>First your exports are brought into the audit's format. No ready-made importer does this yet.</p></div></li>
+    <li><span class="no">6</span><div><b>Customer data that stays in the shop.</b><p>To check the hashes the audit needs the customer data itself. It can run on a computer in the shop, so that nothing has to leave it.</p></div></li>
+  </ol>
+</section>
+
+<section class="wrap block" id="checks" aria-labelledby="h-checks">
+  <div class="head">
+    <h2 id="h-checks">How to check the repair in a live shop</h2>
+    <p>Twelve checks, each with a clear right answer. Numbers 6 to 10 need somebody with access to the connector and its logs. For the others, Events Manager and the shop's own order list are enough. Test orders count as sales too: use a copy of the shop with its own dataset, or cancel them and leave them out of the comparison.</p>
+  </div>
+<ol class="checks"><li><span class="no">1</span><div><b>Pay with every payment method once, the hosted checkout included.</b><p>Each order shows up once as a Purchase, reported by the server alone or by browser and server.</p></div></li><li><span class="no">2</span><div><b>Pay once with an ad blocker switched on.</b><p>The purchase still arrives, from the server.</p></div></li><li><span class="no">3</span><div><b>Place an order above £1,000 and one paid by card.</b><p>The amount in the event equals the amount on the invoice.</p></div></li><li><span class="no">4</span><div><b>Compare the event ids of the two reports of one order.</b><p>They are the same to the letter, and Events Manager marks the copy as deduplicated.</p></div></li><li><span class="no">5</span><div><b>Reload the thank-you page three times. Open it again three days later.</b><p>Still one purchase for the order.</p></div></li><li><span class="no">6</span><div><b>Look at the settings of the live connector.</b><p>The test code field is empty. Test orders do not appear in the live dataset.</p></div></li><li><span class="no">7</span><div><b>Open one server purchase that came from an ad.</b><p>It carries hashed email, browser id and click id.</p></div></li><li><span class="no">8</span><div><b>Order with “Test.Name@…” in capitals, then again in lower case.</b><p>Both events carry the same email hash.</p></div></li><li><span class="no">9</span><div><b>Stop the connector for an hour, then start it again.</b><p>An alarm goes off after ten minutes. The waiting events arrive with their original time.</p></div></li><li><span class="no">10</span><div><b>Search one day of page addresses for “@” and “%40”.</b><p>No address of a person, in the browser log or in the server log.</p></div></li><li><span class="no">11</span><div><b>Decline tracking in the cookie banner and place an order.</b><p>No event of any kind, from the browser or from the server.</p></div></li><li><span class="no">12</span><div><b>Compare orders and purchases day by day for two weeks.</b><p>The only gap left is the orders of customers who declined tracking.</p></div></li></ol>
+</section>
+
+<section class="wrap block" id="orders" aria-labelledby="h-orders">
+  <div class="head">
+    <h2 id="h-orders">Event inspector</h2>
+    <p>For the person who does the work: pick an order and see what the shop booked, what the browser and the server sent, and what the platform made of it.</p>
+  </div>
+  <div class="inspector" id="inspector"></div>
+</section>
+
+<section class="wrap block" id="hashing" aria-labelledby="h-hash">
+  <div class="head">
+    <h2 id="h-hash">One capital letter makes a different person</h2>
+    <p>To recognise a customer the platform compares hashes, not addresses. A hash made from a slightly different spelling matches nobody. Choose one of the invented customers, and your browser calculates both hashes (SHA-256).</p>
+  </div>
+  <div class="hashdemo" id="hash-demo"></div>
+</section>
+
+<section class="wash" id="method" aria-labelledby="h-method">
+  <div class="wrap block">
+    <div class="head">
+      <h2 id="h-method">How the figures are made</h2>
+      <p>Oddlestow does not exist. A simulator invents its visitors and orders, sends them through a faulty tracking setup and writes what a shop could export: browser events, server events and orders, plus daily tables of ad spend and page steps. The audit reads only these files. A cause that is not in them is given as the likely one, with the place to check it. Amounts are rounded to whole pounds, so a sum can be one pound off.</p>
+    </div>
+    <div class="cols">
+      <div>
+        <h3>What the platform counts</h3>
+        <p>A model of the rules Meta documents, applied event by event:</p>
+        <ul>
+          <li>An event sent more than 7 days after the sale is refused.</li>
+          <li>Events with the same name and the same event id within 48 hours count once. The first to arrive is kept.</li>
+          <li>Events whose ids differ are separate sales. Meta also describes a weaker comparison by browser id or customer id; the documentation does not say what it does when the ids differ, so the audit does not count on it.</li>
+          <li>Events with a test code count like any others.</li>
+          <li>Our assumption: a purchase whose amount is not a plain number, or whose currency is not a three-letter code, counts without revenue.</li>
+          <li>A purchase in another currency than its order is reported as wrong. The audit does not convert currencies.</li>
+        </ul>
+        <h3>Return on ad spend (ROAS)</h3>
+        <p>Real: revenue from visits that began with a click on a Meta ad, divided by the invented ad spend of £27,669. Shown: only those counted purchases that carry the click id, or an email or phone hash that can be matched. That is our estimate: in reality the platform also uses its own cookies and may credit some of the others.</p>
+      </div>
+      <div>
+        <h3>Matching strength</h3>
+        <p>How well an event says who bought, from 0 to 100: the points of the usable identifiers, as a share of the points this order could have had. This is the audit's own yardstick, not Meta's Event Match Quality.</p>
+        <table><caption>Points per identifier</caption><thead><tr><th scope="col"></th><th scope="col">Points</th></tr></thead><tbody><tr><th scope="row">Email, hashed</th><td>30</td></tr><tr><th scope="row">Phone, hashed</th><td>20</td></tr><tr><th scope="row">Click id (fbc)</th><td>20</td></tr><tr><th scope="row">Browser id (fbp)</th><td>10</td></tr><tr><th scope="row">Name, town and postcode, hashed</th><td>10</td></tr><tr><th scope="row">Customer id</th><td>5</td></tr><tr><th scope="row">IP address and browser name</th><td>5</td></tr></tbody></table>
+      </div>
+      <div>
+        <h3>How the audit was tested</h3>
+        <ul>
+          <li>All 1,024 combinations of the ten faults: 5,120 faults planted, 0 missed, 0 false alarms.</li>
+          <li>In each of them every order was compared with the simulator's answer sheet: 1,452,032 comparisons, 0 wrong causes, and the causes added up to the gap to the penny.</li>
+          <li>The same with 12 other random shops and their full logs, each without faults, with every fault alone and with all ten: 0 missed, 0 false alarms.</li>
+          <li>The clean data contains look-alikes that must not be reported: two real orders in one visit, free orders, server events that took half an hour, an @ in a file name.</li>
+          <li>The switches on this page run a JavaScript version of the audit. 37,506 of its figures were compared with the Python original for all 1,024 combinations: none differ. The sentences beside the switches are checked against these figures in every combination.</li>
+          <li>82 automatic tests.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>What this demo does not show</h3>
+        <ul>
+          <li>Ten faults at once is a worst case, chosen so that each of them can be shown.</li>
+          <li>The simulator and the audit share one idea of how each fault looks. Real logs hold cases nobody planted; the audit lists what it cannot explain as “not explained by the logs” instead of guessing.</li>
+          <li>Refunds, phone orders and several currencies are not simulated. In a real shop they leave a gap of their own.</li>
+          <li>Nobody outside Meta can see, order by order, which purchases it matches or credits.</li>
+          <li>The directions for Shopify, WooCommerce and Google Tag Manager are short. The less obvious ones were checked against the platforms' documentation or source code in December 2026. None was tried in a live shop.</li>
+          <li>The audit also reports purchases that were sent although the customer declined tracking. The invented shop never does that, so no such finding is shown.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="wrap foot">
+  <p>Oddlestow, its products, customers, orders, ids and prices are invented. Addresses end in .example and phone numbers come from ranges reserved for fiction. This page loads nothing from other servers, sets no cookies and contains no pixel.</p>
+  <p>Meta, Shopify, WooCommerce and Google Tag Manager are trademarks of their owners. This is an independent demonstration, not connected with or endorsed by any of them. Fonts: Hanken Grotesk and JetBrains Mono, SIL Open Font License 1.1.</p>
+</footer>
+</body>
+</html>
